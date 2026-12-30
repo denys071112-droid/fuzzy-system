@@ -1,0 +1,44 @@
+
+name: Build No Problem OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract newest OS kit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir -p kit
+          unzip -o no-problem-os-kit-fixed.zip -d kit
+
+      - name: Build No Problem OS
+        run: |
+          docker run --rm \
+            -v "$PWD/kit:/work" \
+            -w /work \
+            alpine:latest \
+            sh ./build.sh
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: no-problem-os-iso
+          path: kit/out/*.iso
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
