@@ -1,3 +1,4 @@
+
 name: Build No Problem OS ISO
 
 on:
@@ -11,24 +12,28 @@ permissions:
 
 jobs:
   build:
-    name: Build bootable ISO
+    name: Build No Problem OS
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
-      - name: Checkout No Problem OS
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Check build files
+      - name: Configure Git
         run: |
-          echo "Checking No Problem OS files..."
+          git config --global http.version HTTP/1.1
+          git config --global advice.detachedHead false
+
+      - name: Check source files
+        run: |
           test -f build.sh
           test -f mkimg.noproblem.sh
           test -f genapkovl-noproblem.sh
           test -f index.html
-          echo "All build files found!"
+          echo "Source files OK"
 
-      - name: Build bootable ISO
+      - name: Build ISO in Alpine
         run: |
           docker run --rm \
             -v "$PWD:/work" \
@@ -36,11 +41,25 @@ jobs:
             alpine:latest \
             sh -c '
               set -eu
-              apk add --no-cache doas
-              printf "permit nopass root\n" > /etc/doas.conf
+
+              apk add --no-cache doas git
+
+              echo "permit nopass root" > /etc/doas.conf
               chmod 600 /etc/doas.conf
+
+              echo "Using GitHub Alpine aports mirror"
+              sed -i \
+                "s#https://gitlab.alpinelinux.org/alpine/aports.git#https://github.com/alpinelinux/aports.git#" \
+                build.sh
+
               sh ./build.sh
             '
+
+      - name: Check ISO output
+        run: |
+          echo "Checking generated ISO..."
+          find out -maxdepth 1 -name '*.iso' -type f
+          test -n "$(find out -maxdepth 1 -name '*.iso' -type f -print -quit)"
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
@@ -50,3 +69,4 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
