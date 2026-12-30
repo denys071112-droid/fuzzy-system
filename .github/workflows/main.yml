@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: Build bootable ISO
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -19,12 +20,14 @@ jobs:
       - name: Checkout No Problem OS
         uses: actions/checkout@v4
 
-      - name: Check source files
+      - name: Check build files
         run: |
-          ls -la
+          echo "Checking No Problem OS files..."
           test -f build.sh
           test -f mkimg.noproblem.sh
           test -f genapkovl-noproblem.sh
+          test -f index.html
+          echo "All build files found!"
 
       - name: Build bootable ISO
         run: |
@@ -32,7 +35,13 @@ jobs:
             -v "$PWD:/work" \
             -w /work \
             alpine:latest \
-            sh ./build.sh
+            sh -c '
+              set -eu
+              apk add --no-cache doas
+              printf "permit nopass root\n" > /etc/doas.conf
+              chmod 600 /etc/doas.conf
+              sh ./build.sh
+            '
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
