@@ -1,0 +1,13 @@
+name: Build ISO
+on: workflow_dispatch
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o no-problem-iso-kit.zip -d kit
+      - run: docker run --rm --privileged -v "$PWD/kit:/work" -w /work alpine:latest sh build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: no-problem-os-iso
+          path: kit/out/*.iso
