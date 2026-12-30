@@ -16,20 +16,20 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - name: Checkout repository
+      - name: Checkout No Problem OS
         uses: actions/checkout@v4
 
-      - name: Extract newest OS kit
+      - name: Check source files
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir -p kit
-          unzip -o no-problem-os-kit-fixed.zip -d kit
+          ls -la
+          test -f build.sh
+          test -f mkimg.noproblem.sh
+          test -f genapkovl-noproblem.sh
 
-      - name: Build No Problem OS
+      - name: Build bootable ISO
         run: |
           docker run --rm \
-            -v "$PWD/kit:/work" \
+            -v "$PWD:/work" \
             -w /work \
             alpine:latest \
             sh ./build.sh
@@ -37,8 +37,8 @@ jobs:
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: no-problem-os-iso
-          path: kit/out/*.iso
+          name: No-Problem-OS-ISO
+          path: out/*.iso
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
